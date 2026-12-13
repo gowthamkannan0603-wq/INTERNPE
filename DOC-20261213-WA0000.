@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deskside — Tools for a better desk</title>
+<style>
+  :root{
+    --bg:#fafaf7; --ink:#1c2333; --mute:#6b7285; --line:#e4e4de; --card:#fff;
+    --blue:#2f5bff; --sun:#ffd23f; --ok:#1f8a5b; --bad:#c93a3a;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.5}
+  button{font:inherit;cursor:pointer}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+
+  header{position:sticky;top:0;z-index:5;background:rgba(250,250,247,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;gap:14px;padding:12px 20px;max-width:1100px;margin:0 auto}
+  .brand{font-weight:800;font-size:21px;letter-spacing:-.02em}
+  .brand b{background:var(--sun);padding:0 6px;border-radius:4px;margin-left:2px}
+  .search{flex:1;min-width:0}
+  .search input{width:100%;padding:9px 14px;border:1px solid var(--line);border-radius:22px;background:#fff;font:inherit}
+  .pill{border:1px solid var(--line);background:#fff;border-radius:22px;padding:8px 14px;font-weight:600;font-size:14px}
+  .pill:hover{border-color:var(--ink)}
+  .count{background:var(--blue);color:#fff;border-radius:10px;padding:0 7px;margin-left:4px;font-size:12px}
+
+  .hero{padding:44px 0 26px}
+  .hero h1{font-size:clamp(30px,5vw,48px);line-height:1.08;letter-spacing:-.03em;margin:0 0 10px;max-width:640px}
+  .hero p{color:var(--mute);margin:0;max-width:480px}
+
+  .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 0 20px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:18px;padding:6px 14px;font-size:14px}
+  .chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .tools label{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
+  .tools .gap{flex:1}
+  select{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-size:14px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px;padding-bottom:60px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+  .thumb{height:150px;display:grid;place-items:center;font-size:58px}
+  .info{padding:14px 16px 16px;display:flex;flex-direction:column;gap:4px;flex:1}
+  .info h3{margin:0;font-size:16px}
+  .meta{color:var(--mute);font-size:13px}
+  .row{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:10px}
+  .price{font-weight:700;font-size:18px}
+  .add{background:var(--ink);color:#fff;border:0;border-radius:8px;padding:7px 13px;font-size:14px;font-weight:600}
+  .add:hover{background:var(--blue)}
+  .empty{grid-column:1/-1;text-align:center;color:var(--mute);padding:50px 0}
+
+  /* cart drawer */
+  .veil{position:fixed;inset:0;background:rgba(20,24,38,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+  .veil.on{opacity:1;pointer-events:auto}
+  #drawer{position:fixed;top:0;right:0;bottom:0;width:min(400px,100%);background:#fff;z-index:10;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s}
+  #drawer.on{transform:none}
+  .dh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+  .dh h2{margin:0;font-size:18px}
+  .x{border:0;background:none;font-size:24px;line-height:1;color:var(--mute)}
+  #lines{flex:1;overflow:auto;padding:6px 20px}
+  .line{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+  .line .t{width:52px;height:52px;border-radius:10px;display:grid;place-items:center;font-size:26px}
+  .line h4{margin:0;font-size:14px}
+  .qty{display:inline-flex;align-items:center;gap:8px;margin-top:4px}
+  .qty button{width:24px;height:24px;border:1px solid var(--line);background:#fff;border-radius:6px;line-height:1}
+  .rm{border:0;background:none;color:var(--bad);font-size:12px;padding:0}
+  .df{padding:16px 20px;border-top:1px solid var(--line);font-size:14px}
+  .sum{display:flex;justify-content:space-between;margin:3px 0;color:var(--mute)}
+  .sum.tot{color:var(--ink);font-weight:700;font-size:17px;margin-top:8px}
+  .go{width:100%;margin-top:12px;background:var(--blue);color:#fff;border:0;border-radius:10px;padding:12px;font-weight:700}
+  .go:disabled{background:#b8bfd6;cursor:not-allowed}
+
+  /* dialogs */
+  dialog{border:0;border-radius:16px;padding:0;width:min(440px,92vw);color:var(--ink)}
+  dialog::backdrop{background:rgba(20,24,38,.5)}
+  .dlg{padding:22px 24px 24px}
+  .dlg h2{margin:0 0 4px}
+  .dlg p.sub{margin:0 0 14px;color:var(--mute);font-size:14px}
+  .f{display:grid;gap:10px}
+  .f label{display:grid;gap:3px;font-size:13px;font-weight:600}
+  .f input{padding:9px 11px;border:1px solid var(--line);border-radius:8px;font:inherit;font-weight:400}
+  .f input.bad{border-color:var(--bad)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .err{color:var(--bad);font-size:13px;min-height:18px;margin:0}
+  .note{font-size:12px;color:var(--mute);margin:10px 0 0}
+  .ok{color:var(--ok)}
+  footer{border-top:1px solid var(--line);padding:22px 0;color:var(--mute);font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <div class="brand">Desk<b>side</b></div>
+    <div class="search"><input id="q" type="search" placeholder="Search products" aria-label="Search products"></div>
+    <button class="pill" id="acct">Sign in</button>
+    <button class="pill" id="cartBtn">Cart<span class="count" id="count">0</span></button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Small tools for a calmer desk.</h1>
+    <p>Twelve things we actually use every day. Free shipping on orders over $75.</p>
+  </section>
+
+  <div class="tools">
+    <div id="chips"></div>
+    <span class="gap"></span>
+    <label>Up to <b id="maxOut">$150</b>
+      <input id="max" type="range" min="20" max="150" step="5" value="150" aria-label="Maximum price">
+    </label>
+    <select id="sort" aria-label="Sort products">
+      <option value="featured">Featured</option>
+      <option value="low">Price: low to high</option>
+      <option value="high">Price: high to low</option>
+      <option value="rating">Top rated</option>
+    </select>
+  </div>
+
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer>Deskside is a demo store built for the InternPe web development internship. No real payments are taken.</footer>
+
+<div class="veil" id="veil"></div>
+<aside id="drawer" aria-label="Shopping cart">
+  <div class="dh"><h2>Your cart</h2><button class="x" id="closeCart" aria-label="Close cart">×</button></div>
+  <div id="lines"></div>
+  <div class="df">
+    <div class="sum"><span>Subtotal</span><span id="sub">$0.00</span></div>
+    <div class="sum"><span>Shipping</span><span id="ship">$0.00</span></div>
+    <div class="sum tot"><span>Total</span><span id="tot">$0.00</span></div>
+    <button class="go" id="checkout" disabled>Checkout</button>
+  </div>
+</aside>
+
+<dialog id="authDlg"><div class="dlg" id="authBody"></div></dialog>
+<dialog id="payDlg"><div class="dlg" id="payBody"></div></dialog>
+
+<script>
+(function(){
+  const PRODUCTS = [
+    {id:1, name:"Walnut Monitor Riser", cat:"Desk",  price:58,  icon:"🪵", bg:"#eadfc9", rating:4.7, blurb:"Solid walnut, hides a keyboard underneath"},
+    {id:2, name:"Felt Desk Mat XL",     cat:"Desk",  price:34,  icon:"🧶", bg:"#d9e2f2", rating:4.5, blurb:"90 x 40 cm, non-slip backing"},
+    {id:3, name:"Brass Pen Tray",       cat:"Desk",  price:22,  icon:"🖊️", bg:"#f3e6b8", rating:4.3, blurb:"Hand-finished, weighted base"},
+    {id:4, name:"Linen Notebook Set",   cat:"Desk",  price:18,  icon:"📓", bg:"#e7e3da", rating:4.8, blurb:"Three dotted notebooks, lay-flat"},
+    {id:5, name:"Canvas Daypack",       cat:"Bags",  price:79,  icon:"🎒", bg:"#cfe3d6", rating:4.6, blurb:"20 L, waxed canvas, padded laptop pocket"},
+    {id:6, name:"Laptop Sleeve 14in",   cat:"Bags",  price:42,  icon:"💼", bg:"#dcd6ec", rating:4.4, blurb:"Wool felt with a magnetic flap"},
+    {id:7, name:"Weekender Tote",       cat:"Bags",  price:64,  icon:"👜", bg:"#f2dcdc", rating:4.2, blurb:"Fits a 15 inch laptop and a lunch"},
+    {id:8, name:"Mechanical Keyboard",  cat:"Tech",  price:129, icon:"⌨️", bg:"#d7dbe6", rating:4.9, blurb:"75% layout, hot-swappable switches"},
+    {id:9, name:"USB-C Dock 7-in-1",    cat:"Tech",  price:68,  icon:"🔌", bg:"#dfe6e0", rating:4.1, blurb:"HDMI, SD, ethernet and 100 W pass-through"},
+    {id:10,name:"Wireless Mouse",       cat:"Tech",  price:39,  icon:"🖱️", bg:"#e6e0f0", rating:4.5, blurb:"Quiet clicks, 90-day battery"},
+    {id:11,name:"Arc Desk Lamp",        cat:"Light", price:88,  icon:"💡", bg:"#fbeeb0", rating:4.7, blurb:"Dimmable, warm to cool white"},
+    {id:12,name:"Clip-on Reading Light",cat:"Light", price:26,  icon:"🔦", bg:"#ffe3c2", rating:4.0, blurb:"Rechargeable, bends where you need it"}
+  ];
+  const CATS = ["All","Desk","Bags","Tech","Light"];
+  const FREE_SHIP_AT = 75, SHIP_FLAT = 6;
+
+  const $ = s => document.querySelector(s);
+  const money = n => "$" + n.toFixed(2);
+  const find = id => PRODUCTS.find(p => p.id === id);
+
+  function load(key, fallback){
+    try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+    catch(e){ return fallback; }
+  }
+  function save(key, val){
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch(e){}
+  }
+
+  let cart = load("ds-cart", {});     // { productId: quantity }
+  let user = load("ds-user", null);   // { name, email }
+  const view = { cat:"All", q:"", max:150, sort:"featured" };
+
+  /* ---------- product grid ---------- */
+  function visibleProducts(){
+    const q = view.q.trim().toLowerCase();
+    let list = PRODUCTS.filter(p =>
+      (view.cat === "All" || p.cat === view.cat) &&
+      p.price <= view.max &&
+      (!q || (p.name + " " + p.cat + " " + p.blurb).toLowerCase().includes(q))
+    );
+    if (view.sort === "low")    list.sort((a,b) => a.price - b.price);
+    if (view.sort === "high")   list.sort((a,b) => b.price - a.price);
+    if (view.sort === "rating") list.sort((a,b) => b.rating - a.rating);
+    return list;
+  }
+
+  function drawGrid(){
+    const list = visibleProducts();
+    $("#grid").innerHTML = list.length ? list.map(p => `
+      <article class="card">
+        <div class="thumb" style="background:${p.bg}" aria-hidden="true">${p.icon}</div>
+        <div class="info">
+          <h3>${p.name}</h3>
+          <div class="meta">${p.blurb}</div>
+          <div class="meta">★ ${p.rating.toFixed(1)} · ${p.cat}</div>
+          <div class="row">
+            <span class="price">${money(p.price)}</span>
+            <button class="add" data-add="${p.id}">Add to cart</button>
+          </div>
+        </div>
+      </article>`).join("") : `<p class="empty">Nothing matches those filters. Try widening the price or clearing the search.</p>`;
+  }
+
+  function drawChips(){
+    $("#chips").innerHTML = CATS.map(c =>
+      `<button class="chip" data-cat="${c}" aria-pressed="${c === view.cat}">${c}</button>`).join(" ");
+  }
+
+  /* ---------- cart ---------- */
+  function cartLines(){
+    return Object.keys(cart).map(id => ({ p: find(+id), qty: cart[id] })).filter(l => l.p);
+  }
+  function totals(){
+    const sub = cartLines().reduce((s,l) => s + l.p.price * l.qty, 0);
+    const ship = sub === 0 || sub >= FREE_SHIP_AT ? 0 : SHIP_FLAT;
+    return { sub, ship, total: sub + ship };
+  }
+
+  function drawCart(){
+    const lines = cartLines();
+    const t = totals();
+    const items = lines.reduce((s,l) => s + l.qty, 0);
+    $("#count").textContent = items;
+    $("#lines").innerHTML = lines.length ? lines.map(({p,qty}) => `
+      <div class="line">
+        <div class="t" style="background:${p.bg}">${p.icon}</div>
+        <div>
+          <h4>${p.name}</h4>
+          <div class="qty">
+            <button data-dec="${p.id}" aria-label="One fewer">−</button>
+            <span>${qty}</span>
+            <button data-inc="${p.id}" aria-label="One more">+</button>
+            <button class="rm" data-rm="${p.id}">Remove</button>
+          </div>
+        </div>
+        <strong>${money(p.price * qty)}</strong>
+      </div>`).join("") : `<p class="empty" style="padding:40px 0">Your cart is empty.</p>`;
+    $("#sub").textContent = money(t.sub);
+    $("#ship").textContent = t.ship ? money(t.ship) : (t.sub ? "Free" : "$0.00");
+    $("#tot").textContent = money(t.total);
+    $("#checkout").disabled = !lines.length;
+    save("ds-cart", cart);
+  }
+
+  function openCart(on){
+    $("#drawer").classList.toggle("on", on);
+    $("#veil").classList.toggle("on", on);
+  }
+
+  /* ---------- account (demo only: name + email, no password) ---------- */
+  function drawAccountButton(){
+    $("#acct").textContent = user ? user.name.split(" ")[0] : "Sign in";
+  }
+  function openAccount(){
+    const orders = load("ds-orders", []).filter(o => user && o.email === user.email);
+    $("#authBody").innerHTML = user ? `
+      <h2>Hi, ${esc(user.name)}</h2>
+      <p class="sub">${esc(user.email)} · ${orders.length} order${orders.length === 1 ? "" : "s"} placed</p>
+      ${orders.slice(-3).reverse().map(o => `<p class="meta">${o.id} — ${money(o.total)}</p>`).join("")}
+      <button class="go" id="signOut">Sign out</button>` : `
+      <h2>Sign in</h2>
+      <p class="sub">Create a demo account to speed up checkout.</p>
+      <form class="f" id="authForm" novalidate>
+        <label>Name<input name="name" autocomplete="name"></label>
+        <label>Email<input name="email" type="email" autocomplete="email"></label>
+        <p class="err" id="authErr"></p>
+        <button class="go" style="margin:0">Continue</button>
+      </form>
+      <p class="note">Demo only: details stay in this browser and no password is stored.</p>`;
+    $("#authDlg").showModal();
+  }
+
+  /* ---------- checkout (mock payment) ---------- */
+  function openCheckout(){
+    if (!cartLines().length) return;
+    const t = totals();
+    $("#payBody").innerHTML = `
+      <h2>Checkout</h2>
+      <p class="sub">${cartLines().reduce((s,l)=>s+l.qty,0)} items · ${money(t.total)} total</p>
+      <form class="f" id="payForm" novalidate>
+        <label>Full name<input name="name" value="${user ? esc(user.name) : ""}" autocomplete="name"></label>
+        <label>Email<input name="email" type="email" value="${user ? esc(user.email) : ""}" autocomplete="email"></label>
+        <label>Shipping address<input name="address" autocomplete="street-address"></label>
+        <label>Card number<input name="card" inputmode="numeric" placeholder="4242 4242 4242 4242" autocomplete="cc-number"></label>
+        <div class="two">
+          <label>Expiry<input name="exp" placeholder="MM/YY" autocomplete="cc-exp"></label>
+          <label>CVC<input name="cvc" inputmode="numeric" autocomplete="cc-csc"></label>
+        </div>
+        <p class="err" id="payErr"></p>
+        <button class="go" style="margin:0">Pay ${money(t.total)}</button>
+      </form>
+      <p class="note">Demo store: nothing is charged and card details are never saved.</p>`;
+    openCart(false);
+    $("#payDlg").showModal();
+  }
+
+  function checkPayment(f){
+    const v = n => f.elements[n].value.trim();
+    const bad = [];
+    if (v("name").length < 2) bad.push("name");
+    if (!/^\S+@\S+\.\S+$/.test(v("email"))) bad.push("email");
+    if (v("address").length < 6) bad.push("address");
+    if (!/^\d{16}$/.test(v("card").replace(/\s/g, ""))) bad.push("card");
+    const m = v("exp").match(/^(\d{2})\/(\d{2})$/);
+    if (!m || +m[1] < 1 || +m[1] > 12) bad.push("exp");
+    if (!/^\d{3,4}$/.test(v("cvc"))) bad.push("cvc");
+    return bad;
+  }
+
+  function placeOrder(f){
+    const t = totals();
+    const order = {
+      id: "DS-" + Date.now().toString(36).toUpperCase(),
+      email: f.elements.email.value.trim(),
+      total: t.total,
+      items: cartLines().map(l => ({ id:l.p.id, qty:l.qty }))
+    };
+    const orders = load("ds-orders", []);
+    orders.push(order);
+    save("ds-orders", orders);
+    cart = {};
+    drawCart();
+    $("#payBody").innerHTML = `
+      <h2 class="ok">Order placed ✓</h2>
+      <p class="sub">Thanks, ${esc(f.elements.name.value.trim())}. A confirmation would go to ${esc(order.email)}.</p>
+      <p><strong>${order.id}</strong><br><span class="meta">Total paid: ${money(order.total)}</span></p>
+      <button class="go" id="donePay">Keep shopping</button>`;
+  }
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+
+  /* ---------- events ---------- */
+  $("#chips").addEventListener("click", e => {
+    const b = e.target.closest("[data-cat]"); if (!b) return;
+    view.cat = b.dataset.cat; drawChips(); drawGrid();
+  });
+  $("#q").addEventListener("input", e => { view.q = e.target.value; drawGrid(); });
+  $("#sort").addEventListener("change", e => { view.sort = e.target.value; drawGrid(); });
+  $("#max").addEventListener("input", e => {
+    view.max = +e.target.value; $("#maxOut").textContent = "$" + view.max; drawGrid();
+  });
+
+  $("#grid").addEventListener("click", e => {
+    const b = e.target.closest("[data-add]"); if (!b) return;
+    const id = b.dataset.add;
+    cart[id] = (cart[id] || 0) + 1;
+    drawCart(); openCart(true);
+  });
+
+  $("#lines").addEventListener("click", e => {
+    const inc = e.target.closest("[data-inc]"), dec = e.target.closest("[data-dec]"), rm = e.target.closest("[data-rm]");
+    if (inc) cart[inc.dataset.inc]++;
+    if (dec && --cart[dec.dataset.dec] <= 0) delete cart[dec.dataset.dec];
+    if (rm) delete cart[rm.dataset.rm];
+    if (inc || dec || rm) drawCart();
+  });
+
+  $("#cartBtn").addEventListener("click", () => openCart(true));
+  $("#closeCart").addEventListener("click", () => openCart(false));
+  $("#veil").addEventListener("click", () => openCart(false));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") openCart(false); });
+  $("#checkout").addEventListener("click", openCheckout);
+  $("#acct").addEventListener("click", openAccount);
+
+  $("#authBody").addEventListener("submit", e => {
+    e.preventDefault();
+    const f = e.target, name = f.elements.name.value.trim(), email = f.elements.email.value.trim();
+    if (name.length < 2 || !/^\S+@\S+\.\S+$/.test(email)){
+      $("#authErr").textContent = "Enter your name and a valid email."; return;
+    }
+    user = { name, email }; save("ds-user", user);
+    drawAccountButton(); $("#authDlg").close();
+  });
+  $("#authBody").addEventListener("click", e => {
+    if (e.target.id === "signOut"){
+      user = null; try { localStorage.removeItem("ds-user"); } catch(err){}
+      drawAccountButton(); $("#authDlg").close();
+    }
+  });
+
+  $("#payBody").addEventListener("submit", e => {
+    e.preventDefault();
+    const f = e.target, bad = checkPayment(f);
+    [...f.elements].forEach(el => el.classList && el.classList.toggle("bad", bad.includes(el.name)));
+    if (bad.length){
+      $("#payErr").textContent = "Please check the highlighted fields."; return;
+    }
+    placeOrder(f);
+  });
+  $("#payBody").addEventListener("click", e => {
+    if (e.target.id === "donePay") $("#payDlg").close();
+  });
+
+  drawChips(); drawGrid(); drawCart(); drawAccountButton();
+})();
+</script>
+</body>
+</html>
