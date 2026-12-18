@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tickoff — a to-do list</title>
+<style>
+  :root{
+    --bg:#eef3ec; --ink:#15251c; --mute:#6c7c72; --line:#d6e0d6; --paper:#fbfdfa;
+    --green:#1f9d62; --green-dk:#167a4b; --amber:#c98a00; --red:#c93a3a; --margin:#efb9b4;
+    --hi:#c93a3a; --mid:#d99a00; --lo:#3d8fd1;
+    font-family:ui-rounded,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);min-height:100vh;padding:36px 16px 50px}
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  :is(button,input,select):focus-visible{outline:2px solid var(--green);outline-offset:2px}
+
+  .app{max-width:600px;margin:0 auto}
+  h1{margin:0;font-size:34px;letter-spacing:-.03em}
+  h1 span{color:var(--green)}
+  .sub{margin:2px 0 20px;color:var(--mute)}
+
+  .add{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px}
+  .add input[type=text]{border:0;padding:8px 10px;background:transparent;min-width:0}
+  .add input[type=text]:focus-visible{outline:0}
+  .add select,.add input[type=date]{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff;font-size:14px}
+  .add button{background:var(--green);color:#fff;border:0;border-radius:8px;padding:8px 16px;font-weight:700}
+  .add button:hover{background:var(--green-dk)}
+  .hint{min-height:20px;margin:6px 4px 0;font-size:13px;color:var(--red)}
+
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 12px}
+  .tab{border:1px solid var(--line);background:#fff;border-radius:16px;padding:5px 14px;font-size:14px}
+  .tab[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .bar .gap{flex:1}
+  .bar select{border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff;font-size:13px}
+
+  .sheet{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .sheet::before{content:"";position:absolute;top:0;bottom:0;left:50px;width:1px;background:var(--margin)}
+  ul{list-style:none;margin:0;padding:0}
+  li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px dashed var(--line);position:relative}
+  li:last-child{border-bottom:0}
+  li.done .title{text-decoration:line-through;color:var(--mute)}
+  .tick{appearance:none;width:22px;height:22px;border:2px solid #9fb2a5;border-radius:50%;background:#fff;flex:none;cursor:pointer;display:grid;place-items:center;margin-right:10px}
+  .tick:checked{background:var(--green);border-color:var(--green)}
+  .tick:checked::after{content:"✓";color:#fff;font-size:13px;font-weight:800}
+  .body{flex:1;min-width:0}
+  .title{display:block;overflow-wrap:anywhere}
+  .tags{display:flex;gap:8px;align-items:center;font-size:12px;margin-top:2px;color:var(--mute)}
+  .dot{display:inline-flex;align-items:center;gap:5px}
+  .dot::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+  .p-high{--c:var(--hi)} .p-med{--c:var(--mid)} .p-low{--c:var(--lo)}
+  .due.soon{color:var(--amber);font-weight:600}
+  .due.late{color:var(--red);font-weight:600}
+  .acts{display:flex;gap:2px;opacity:.35;transition:opacity .15s}
+  li:hover .acts,li:focus-within .acts{opacity:1}
+  .acts button{border:0;background:none;padding:4px 8px;border-radius:6px;font-size:13px;color:var(--mute)}
+  .acts button:hover{background:#e7efe8;color:var(--ink)}
+  .acts .del:hover{color:var(--red)}
+  .editbox{width:100%;border:1px solid var(--green);border-radius:8px;padding:6px 9px}
+  .empty{padding:34px 20px;text-align:center;color:var(--mute)}
+
+  .foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:14px;color:var(--mute)}
+  .clear{border:0;background:none;color:var(--mute);text-decoration:underline;padding:4px}
+  .clear:hover{color:var(--red)}
+  footer{margin-top:34px;text-align:center;font-size:12.5px;color:var(--mute)}
+
+  @media (max-width:520px){
+    .add{grid-template-columns:1fr 1fr}
+    .add input[type=text]{grid-column:1/-1}
+    .add button{grid-column:1/-1}
+    .acts{opacity:1}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>Tick<span>off</span></h1>
+  <p class="sub" id="greeting"></p>
+
+  <form class="add" id="addForm" novalidate>
+    <input type="text" id="newTitle" placeholder="What needs doing?" maxlength="120" aria-label="New task" autocomplete="off">
+    <select id="newPrio" aria-label="Priority">
+      <option value="low">Low</option>
+      <option value="med" selected>Medium</option>
+      <option value="high">High</option>
+    </select>
+    <input type="date" id="newDue" aria-label="Due date">
+    <button>Add</button>
+  </form>
+  <p class="hint" id="hint" role="alert"></p>
+
+  <div class="bar">
+    <button class="tab" data-filter="all" aria-pressed="true">All</button>
+    <button class="tab" data-filter="open" aria-pressed="false">Active</button>
+    <button class="tab" data-filter="done" aria-pressed="false">Done</button>
+    <span class="gap"></span>
+    <select id="sort" aria-label="Sort tasks">
+      <option value="added">Sort: date added</option>
+      <option value="prio">Sort: priority</option>
+      <option value="due">Sort: due date</option>
+    </select>
+  </div>
+
+  <div class="sheet"><ul id="list"></ul></div>
+
+  <div class="foot">
+    <span id="left"></span>
+    <button class="clear" id="clearDone">Clear completed</button>
+  </div>
+
+  <footer>Built for the InternPe web development internship. Your tasks are saved in this browser.</footer>
+</div>
+
+<script>
+(function(){
+  const KEY = "tickoff-tasks";
+  const RANK = { high:0, med:1, low:2 };
+  const LABEL = { high:"High", med:"Medium", low:"Low" };
+  const $ = s => document.querySelector(s);
+
+  let tasks = read();
+  let filter = "all";
+  let sortBy = "added";
+  let editingId = null;
+
+  function read(){
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY));
+      return Array.isArray(raw) ? raw : [];
+    } catch(e){ return []; }
+  }
+  function write(){
+    try { localStorage.setItem(KEY, JSON.stringify(tasks)); } catch(e){}
+  }
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+
+  /* "2026-03-09" -> how far away is that, in words */
+  function dueInfo(str, isDone){
+    if (!str) return null;
+    const [y, m, d] = str.split("-").map(Number);
+    const due = new Date(y, m - 1, d);
+    const today = new Date(); today.setHours(0,0,0,0);
+    const diff = Math.round((due - today) / 86400000);
+    if (isDone) return { text: due.toLocaleDateString(undefined, { month:"short", day:"numeric" }), cls:"" };
+    if (diff < 0)  return { text: diff === -1 ? "Due yesterday" : `${-diff} days overdue`, cls:"late" };
+    if (diff === 0) return { text:"Due today", cls:"soon" };
+    if (diff === 1) return { text:"Due tomorrow", cls:"soon" };
+    return { text: "Due " + due.toLocaleDateString(undefined, { month:"short", day:"numeric" }), cls:"" };
+  }
+
+  function shown(){
+    let list = tasks.filter(t => filter === "all" || (filter === "done") === t.done);
+    if (sortBy === "prio") list = [...list].sort((a,b) => RANK[a.prio] - RANK[b.prio]);
+    if (sortBy === "due")  list = [...list].sort((a,b) => (a.due || "9999") < (b.due || "9999") ? -1 : 1);
+    return list;
+  }
+
+  function draw(){
+    const list = shown();
+    $("#list").innerHTML = list.length ? list.map(t => {
+      const info = dueInfo(t.due, t.done);
+      const mid = editingId === t.id
+        ? `<input class="editbox" id="editBox" value="${esc(t.title)}" maxlength="120" aria-label="Edit task">`
+        : `<span class="title">${esc(t.title)}</span>
+           <div class="tags">
+             <span class="dot p-${t.prio}">${LABEL[t.prio]}</span>
+             ${info ? `<span class="due ${info.cls}">${info.text}</span>` : ""}
+           </div>`;
+      return `<li class="${t.done ? "done" : ""}" data-id="${t.id}">
+        <input type="checkbox" class="tick" ${t.done ? "checked" : ""} aria-label="Mark complete">
+        <div class="body">${mid}</div>
+        <div class="acts">
+          <button class="edit">${editingId === t.id ? "Save" : "Edit"}</button>
+          <button class="del">Delete</button>
+        </div>
+      </li>`;
+    }).join("") : `<li class="empty" style="display:block">${emptyText()}</li>`;
+
+    const open = tasks.filter(t => !t.done).length;
+    $("#left").textContent = tasks.length
+      ? (open === 0 ? "All done. Nice." : `${open} task${open === 1 ? "" : "s"} left`)
+      : "";
+    $("#clearDone").style.visibility = tasks.some(t => t.done) ? "visible" : "hidden";
+
+    const box = $("#editBox");
+    if (box){ box.focus(); box.setSelectionRange(box.value.length, box.value.length); }
+  }
+
+  function emptyText(){
+    if (!tasks.length) return "Nothing here yet. Add your first task above.";
+    return filter === "done" ? "Nothing completed yet." : "No active tasks. Enjoy the quiet.";
+  }
+
+  function greet(){
+    const h = new Date().getHours();
+    const part = h < 12 ? "morning" : h < 18 ? "afternoon" : "evening";
+    $("#greeting").textContent = `Good ${part}. ${new Date().toLocaleDateString(undefined, { weekday:"long", month:"long", day:"numeric" })}.`;
+  }
+
+  function finishEdit(save){
+    const box = $("#editBox");
+    if (save && box){
+      const text = box.value.trim();
+      const t = tasks.find(x => x.id === editingId);
+      if (text && t){ t.title = text; write(); }
+    }
+    editingId = null;
+    draw();
+  }
+
+  /* ----- events ----- */
+  $("#addForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const title = $("#newTitle").value.trim();
+    if (!title){ $("#hint").textContent = "Give the task a name first."; return; }
+    $("#hint").textContent = "";
+    tasks.unshift({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      title, prio: $("#newPrio").value, due: $("#newDue").value, done: false
+    });
+    write();
+    $("#newTitle").value = ""; $("#newDue").value = "";
+    $("#newTitle").focus();
+    draw();
+  });
+  $("#newTitle").addEventListener("input", () => { $("#hint").textContent = ""; });
+
+  $(".bar").addEventListener("click", e => {
+    const tab = e.target.closest(".tab"); if (!tab) return;
+    filter = tab.dataset.filter;
+    document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-pressed", b === tab));
+    draw();
+  });
+  $("#sort").addEventListener("change", e => { sortBy = e.target.value; draw(); });
+
+  $("#list").addEventListener("click", e => {
+    const li = e.target.closest("li[data-id]"); if (!li) return;
+    const id = li.dataset.id;
+    if (e.target.matches(".del")){
+      tasks = tasks.filter(t => t.id !== id);
+      if (editingId === id) editingId = null;
+      write(); draw();
+    } else if (e.target.matches(".edit")){
+      editingId === id ? finishEdit(true) : (editingId = id, draw());
+    }
+  });
+  $("#list").addEventListener("change", e => {
+    if (!e.target.matches(".tick")) return;
+    const t = tasks.find(x => x.id === e.target.closest("li").dataset.id);
+    if (t){ t.done = e.target.checked; write(); draw(); }
+  });
+  $("#list").addEventListener("keydown", e => {
+    if (!e.target.matches("#editBox")) return;
+    if (e.key === "Enter") finishEdit(true);
+    if (e.key === "Escape") finishEdit(false);
+  });
+  $("#list").addEventListener("dblclick", e => {
+    const title = e.target.closest(".title"); if (!title) return;
+    editingId = title.closest("li").dataset.id; draw();
+  });
+
+  $("#clearDone").addEventListener("click", () => {
+    tasks = tasks.filter(t => !t.done); write(); draw();
+  });
+
+  greet();
+  draw();
+})();
+</script>
+</body>
+</html>
