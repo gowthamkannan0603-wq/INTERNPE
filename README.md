@@ -1,107 +1,69 @@
-🛒 Deskside – Ecommerce Website
+📝 Tickoff – To-Do List App
 
-A modern and responsive E-commerce website developed as Task 2 of my Web Development Internship at InternPe.
-
-👨‍💻 Internship Details
-
-Details| Information
-Organization| InternPe
-Internship Domain| Web Development
-Duration| 4 Weeks
-Start Date| 30 November 2026
-End Date| 27 December 2026
-Mode| Online
-Task| Task 2 – Ecommerce Website
-Department| B.Tech Artificial Intelligence and Data Science
+InternPe Web Development Internship – Task 3
 
 📌 Project Overview
 
-Deskside – Tools for a Better Desk is a front-end e-commerce demo website designed to provide a simple and interactive online shopping experience.
+Tickoff is a responsive and interactive To-Do List application developed using HTML, CSS and JavaScript. It helps users organize daily tasks, manage priorities, track deadlines and improve productivity.
 
-The website allows users to browse desk accessories, search products, filter categories, sort products by price and rating, add items to a shopping cart, and experience a demo checkout process.
+🚀 Features
 
-✨ Key Features
-
-- Responsive e-commerce interface.
-- Product search functionality.
-- Product categories:
-  - Desk
-  - Bags
-  - Tech
-  - Light
-- Price range filtering.
-- Product sorting by price and rating.
-- Add-to-cart functionality.
-- Increase and decrease product quantities.
-- Remove products from cart.
-- Automatic subtotal and shipping calculation.
-- Free shipping on orders over $75.
-- Demo user sign-in and sign-out.
-- Demo checkout and order confirmation.
-- Local storage for cart, user and order data.
-- Responsive shopping cart drawer.
+- ➕ Add new tasks
+- ✏️ Edit existing task names
+- 🗑️ Delete tasks
+- ✅ Mark tasks as completed
+- 🎯 High, Medium and Low priority levels
+- 📅 Set task due dates
+- ⚠️ Overdue task indicators
+- 🔍 Filter tasks – All, Active and Done
+- 📊 Sort by priority, due date and date added
+- 🔢 Remaining task counter
+- 🧹 Clear completed tasks
+- 💾 Automatic saving using Local Storage
+- 🌤️ Dynamic greeting and date display
+- 📱 Responsive mobile-friendly design
 
 🛠️ Technologies Used
 
-- HTML5 – Website structure.
-- CSS3 – Styling, layouts and responsive design.
-- JavaScript – Product filtering, cart management and interactive functionality.
-- Local Storage – Saving cart, user and order information in the browser.
-- Google Fonts – Typography.
+- HTML5 – Application structure
+- CSS3 – Styling and responsive design
+- JavaScript – Interactive functionality
+- Local Storage – Browser-based data persistence
 
 📂 Project Structure
 
-InternPe-Web-Development-Internship/
-│
-├── Task-1-Calculator/
-│   └── index.html
-│
-├── Task-2-Ecommerce-Website/
-│   └── index.html
-│
+Task-3-To-Do-List/
+├── index.html
 └── README.md
 
-🚀 How to Run the Project
+▶️ How to Run
 
-1. Download or clone this repository.
-2. Open the Task-2-Ecommerce-Website folder.
-3. Locate the "index.html" file.
-4. Open it in your web browser.
-5. Explore products and test the shopping cart.
+1. Download or clone the repository.
+2. Open the "index.html" file in a web browser.
+3. Add tasks, select priorities and set deadlines.
+4. Manage and track your daily activities.
 
-🛍️ Demo Store Information
+🎓 Learning Outcomes
 
-- Store Name: Deskside
-- Product Count: 12 sample products
-- Currency: USD ($)
-- Shipping: Free shipping on orders above $75
-- Payment: Demo checkout only; no real payments are processed.
+- DOM manipulation
+- JavaScript event handling
+- Local Storage implementation
+- Form validation
+- Array filtering and sorting
+- Responsive web design
+- Task management logic
 
-Note: This is a front-end demonstration project. It does not use a real payment gateway, backend server or live product database.
+🏢 Internship Details
 
-📚 Learning Outcomes
+- Organization: InternPe
+- Domain: Web Development
+- Task: 03
+- Project: To-Do List Application
 
-- Understanding e-commerce website structure.
-- Designing responsive layouts using CSS.
-- Implementing product search and filtering.
-- Working with JavaScript DOM manipulation.
-- Managing shopping cart operations.
-- Using browser Local Storage.
-- Implementing forms and input validation.
-- Understanding basic checkout workflows.
+📖 Conclusion
 
-👨‍🎓 About Me
-
-I am a B.Tech Artificial Intelligence and Data Science student interested in web development, programming and emerging technologies.
-
-This project represents my practical learning experience during the InternPe Web Development Internship.
-
-🙏 Acknowledgement
-
-I sincerely thank InternPe for providing this opportunity to develop practical web development skills through hands-on projects.
+This project demonstrates the practical implementation of front-end web development concepts by creating a user-friendly and interactive productivity application.
 
 ---
 
-⭐ Thank you for visiting my project!
-
-#InternPe #EcommerceWebsite #WebDevelopment #HTML #CSS #JavaScript #FrontendDevelopment #GitHub #Internship
+⭐ Developed as part of the InternPe Web Development Internship.
