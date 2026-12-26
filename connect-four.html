@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Four in a Row — Connect Four</title>
+<style>
+  :root{
+    --night:#15112b; --night-2:#1f1a40; --board:#2d2560; --hole:#120e26;
+    --p1:#ff8a3d; --p2:#3de0d0; --text:#f1eefc; --dim:#9a93c4;
+    --cell:clamp(38px,11.4vw,64px); --gap:8px;
+    font-family:ui-rounded,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--text);padding:28px 14px 40px;
+    background:radial-gradient(1100px 600px at 50% -10%,var(--night-2),var(--night));
+    display:flex;flex-direction:column;align-items:center}
+  button{font:inherit;color:inherit;cursor:pointer}
+  button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+  h1{margin:0;font-size:clamp(26px,5vw,38px);letter-spacing:-.02em}
+  h1 i{font-style:normal;color:var(--p1)} h1 b{color:var(--p2)}
+  .tag{margin:4px 0 18px;color:var(--dim);font-size:14px}
+
+  .modes{display:flex;gap:6px;background:var(--night-2);padding:4px;border-radius:12px;margin-bottom:16px}
+  .modes button{border:0;background:none;padding:7px 16px;border-radius:9px;font-size:14px;color:var(--dim)}
+  .modes button[aria-pressed="true"]{background:#fff;color:var(--night);font-weight:700}
+
+  .scores{display:flex;gap:10px;margin-bottom:14px}
+  .score{min-width:92px;text-align:center;background:var(--night-2);border-radius:12px;padding:8px 12px;border:2px solid transparent}
+  .score small{display:block;color:var(--dim);font-size:12px}
+  .score strong{font-size:22px}
+  .score.on{border-color:var(--c)}
+  .s1{--c:var(--p1)} .s2{--c:var(--p2)} .s0{--c:#6e6899}
+
+  #status{min-height:28px;margin:0 0 10px;font-weight:700;font-size:18px}
+  #status.win1{color:var(--p1)} #status.win2{color:var(--p2)}
+
+  #stage{--turn:var(--p1)}
+  #stage[data-turn="2"]{--turn:var(--p2)}
+  .well,.board{display:grid;grid-template-columns:repeat(7,var(--cell));gap:var(--gap)}
+  .well{padding:0 14px}
+  .drop{height:calc(var(--cell) * .7);border:0;background:none;display:grid;place-items:center;padding:0}
+  .ghost{width:calc(var(--cell) * .55);height:calc(var(--cell) * .55);border-radius:50%;background:var(--turn);opacity:0;transition:opacity .12s}
+  #stage[data-live="true"] .drop:hover .ghost,
+  #stage[data-live="true"] .drop:focus-visible .ghost{opacity:.9}
+  .board{padding:14px;background:var(--board);border-radius:20px;box-shadow:0 22px 50px -18px #000,inset 0 2px 0 rgba(255,255,255,.08)}
+  .slot{width:var(--cell);height:var(--cell);border-radius:50%;background:var(--hole);position:relative;box-shadow:inset 0 4px 8px rgba(0,0,0,.55)}
+  .disc{position:absolute;inset:0;border-radius:50%;opacity:0}
+  .disc.p1,.disc.p2{opacity:1}
+  .disc.p1{background:radial-gradient(circle at 35% 30%,#ffb67f,var(--p1) 55%,#d96a1a)}
+  .disc.p2{background:radial-gradient(circle at 35% 30%,#9ff3ea,var(--p2) 55%,#1fb3a4)}
+  .disc.drop{animation:fall .46s cubic-bezier(.45,0,.9,.55) both}
+  @keyframes fall{
+    from{transform:translateY(calc(var(--fall) * (var(--cell) + var(--gap)) * -1 - 30px))}
+    78%{transform:translateY(0)}
+    88%{transform:translateY(-9%)}
+    to{transform:translateY(0)}
+  }
+  .slot.win .disc{animation:pulse .8s ease-in-out infinite alternate;box-shadow:0 0 0 3px #fff,0 0 22px 4px #fff8}
+  @keyframes pulse{to{transform:scale(.86)}}
+
+  .actions{display:flex;gap:10px;margin-top:18px}
+  .btn{border:1px solid #4a4380;background:var(--night-2);border-radius:10px;padding:9px 18px;font-size:14px}
+  .btn:hover{border-color:#fff}
+  .btn.main{background:#fff;color:var(--night);border-color:#fff;font-weight:700}
+  .help{margin-top:16px;color:var(--dim);font-size:13px;text-align:center;max-width:380px}
+  footer{margin-top:28px;color:var(--dim);font-size:12.5px;text-align:center}
+  @media (prefers-reduced-motion:reduce){.disc.drop,.slot.win .disc{animation:none}}
+</style>
+</head>
+<body>
+  <h1><i>Four</i> in a <b>Row</b></h1>
+  <p class="tag">Line up four discs before your opponent does.</p>
+
+  <div class="modes" role="group" aria-label="Game mode">
+    <button data-mode="pvp" aria-pressed="false">2 players</button>
+    <button data-mode="cpu" aria-pressed="true">vs Computer</button>
+  </div>
+
+  <div class="scores">
+    <div class="score s1" id="sc1"><small id="n1">Orange</small><strong id="v1">0</strong></div>
+    <div class="score s0"><small>Draws</small><strong id="v0">0</strong></div>
+    <div class="score s2" id="sc2"><small id="n2">Computer</small><strong id="v2">0</strong></div>
+  </div>
+
+  <p id="status" role="status" aria-live="polite"></p>
+
+  <div id="stage" data-turn="1" data-live="true">
+    <div class="well" id="well"></div>
+    <div class="board" id="board"></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn main" id="again">New game</button>
+    <button class="btn" id="wipe">Reset scores</button>
+  </div>
+  <p class="help">Click a column or use the number keys 1–7. Tab and the arrow keys move between columns, Enter drops.</p>
+  <footer>Built for the InternPe web development internship.</footer>
+
+<script>
+(function(){
+  const COLS = 7, ROWS = 6;
+  const $ = s => document.querySelector(s);
+  const stage = $("#stage"), wellEl = $("#well"), boardEl = $("#board"), statusEl = $("#status");
+
+  let grid, turn, over, animating = false, cpuTimer = null;
+  let mode = "cpu", starter = 1;
+  const scores = { 0:0, 1:0, 2:0 };
+
+  /* Every possible line of four on the board, worked out once up front. */
+  const LINES = [];
+  for (let r = 0; r < ROWS; r++){
+    for (let c = 0; c < COLS; c++){
+      for (const [dr, dc] of [[0,1],[1,0],[1,1],[1,-1]]){
+        const cells = [];
+        for (let k = 0; k < 4; k++) cells.push([r + dr*k, c + dc*k]);
+        if (cells.every(([y,x]) => y >= 0 && y < ROWS && x >= 0 && x < COLS)) LINES.push(cells);
+      }
+    }
+  }
+
+  const nameOf = p => p === 1 ? "Orange" : (mode === "cpu" ? "Computer" : "Aqua");
+
+  /* ----- build the board once ----- */
+  for (let c = 0; c < COLS; c++){
+    wellEl.insertAdjacentHTML("beforeend",
+      `<button class="drop" data-c="${c}" aria-label="Drop a disc in column ${c+1}"><span class="ghost"></span></button>`);
+  }
+  for (let r = 0; r < ROWS; r++){
+    for (let c = 0; c < COLS; c++){
+      boardEl.insertAdjacentHTML("beforeend", `<div class="slot"><div class="disc"></div></div>`);
+    }
+  }
+
+  /* ----- helpers on a grid ----- */
+  const lowestRow = (g, c) => { for (let r = ROWS - 1; r >= 0; r--) if (!g[r][c]) return r; return -1; };
+  const isFull = g => g[0].every(Boolean);
+  const findWin = (g, p) => LINES.find(line => line.every(([r,c]) => g[r][c] === p));
+
+  function canPlay(){
+    return !over && !animating && !(mode === "cpu" && turn === 2);
+  }
+
+  /* ----- game flow ----- */
+  function newGame(){
+    clearTimeout(cpuTimer);
+    grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+    turn = starter; over = false; animating = false;
+    boardEl.querySelectorAll(".slot").forEach(s => s.classList.remove("win"));
+    boardEl.querySelectorAll(".disc").forEach(d => { d.className = "disc"; });
+    refresh();
+    if (mode === "cpu" && turn === 2) cpuTurn();
+  }
+
+  function refresh(msg, cls){
+    stage.dataset.turn = turn;
+    stage.dataset.live = canPlay();
+    $("#n2").textContent = nameOf(2);
+    for (const p of [0,1,2]) $("#v" + p).textContent = scores[p];
+    $("#sc1").classList.toggle("on", !over && turn === 1);
+    $("#sc2").classList.toggle("on", !over && turn === 2);
+    statusEl.className = cls || "";
+    statusEl.textContent = msg || `${nameOf(turn)} to play`;
+  }
+
+  function dropAt(c, byCpu){
+    if (over) return;
+    if (!byCpu && !canPlay()) return;
+    const r = lowestRow(grid, c);
+    if (r < 0){ statusEl.textContent = "That column is full. Pick another."; return; }
+
+    grid[r][c] = turn;
+    const disc = boardEl.children[r * COLS + c].firstElementChild;
+    disc.className = "disc p" + turn + " drop";
+    disc.style.setProperty("--fall", r + 1);
+    animating = true;
+    setTimeout(() => { animating = false; stage.dataset.live = canPlay(); }, 480);
+
+    const line = findWin(grid, turn);
+    if (line){
+      over = true; scores[turn]++;
+      line.forEach(([y,x]) => boardEl.children[y * COLS + x].classList.add("win"));
+      refresh(`${nameOf(turn)} wins!`, "win" + turn);
+    } else if (isFull(grid)){
+      over = true; scores[0]++;
+      refresh("It is a draw.");
+    } else {
+      turn = 3 - turn;
+      refresh();
+      if (mode === "cpu" && turn === 2) cpuTurn();
+    }
+  }
+
+  function cpuTurn(){
+    cpuTimer = setTimeout(() => dropAt(chooseColumn(), true), 700);
+  }
+
+  /* ----- computer player: alpha-beta search, five moves deep ----- */
+  const CENTRE_FIRST = [3, 2, 4, 1, 5, 0, 6];
+
+  function chooseColumn(){
+    let best = null, bestScore = -Infinity;
+    for (const c of CENTRE_FIRST){
+      const r = lowestRow(grid, c);
+      if (r < 0) continue;
+      grid[r][c] = 2;
+      const s = search(4, -Infinity, Infinity, false);
+      grid[r][c] = 0;
+      if (s > bestScore){ bestScore = s; best = c; }
+    }
+    return best;
+  }
+
+  function search(depth, alpha, beta, cpuMoves){
+    if (findWin(grid, 2)) return 100000 + depth;
+    if (findWin(grid, 1)) return -100000 - depth;
+    if (depth === 0 || isFull(grid)) return judge();
+
+    const who = cpuMoves ? 2 : 1;
+    let best = cpuMoves ? -Infinity : Infinity;
+    for (const c of CENTRE_FIRST){
+      const r = lowestRow(grid, c);
+      if (r < 0) continue;
+      grid[r][c] = who;
+      const s = search(depth - 1, alpha, beta, !cpuMoves);
+      grid[r][c] = 0;
+      if (cpuMoves){ best = Math.max(best, s); alpha = Math.max(alpha, best); }
+      else         { best = Math.min(best, s); beta  = Math.min(beta,  best); }
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
+
+  /* Rough position score: reward open lines and the centre column. */
+  function judge(){
+    let s = 0;
+    for (let r = 0; r < ROWS; r++){
+      if (grid[r][3] === 2) s += 3; else if (grid[r][3] === 1) s -= 3;
+    }
+    for (const line of LINES){
+      let mine = 0, theirs = 0;
+      for (const [r,c] of line){
+        if (grid[r][c] === 2) mine++; else if (grid[r][c] === 1) theirs++;
+      }
+      if (mine && theirs) continue;
+      if (mine === 3) s += 6; else if (mine === 2) s += 2;
+      if (theirs === 3) s -= 8; else if (theirs === 2) s -= 2;
+    }
+    return s;
+  }
+
+  /* ----- input ----- */
+  wellEl.addEventListener("click", e => {
+    const b = e.target.closest(".drop"); if (b) dropAt(+b.dataset.c);
+  });
+  boardEl.addEventListener("click", e => {
+    const slot = e.target.closest(".slot"); if (!slot) return;
+    dropAt([...boardEl.children].indexOf(slot) % COLS);
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.key >= "1" && e.key <= "7"){ dropAt(+e.key - 1); return; }
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight"){
+      const cols = [...wellEl.children];
+      const at = cols.indexOf(document.activeElement);
+      const next = at < 0 ? 3 : Math.max(0, Math.min(COLS - 1, at + (e.key === "ArrowRight" ? 1 : -1)));
+      cols[next].focus();
+      e.preventDefault();
+    }
+  });
+
+  document.querySelectorAll(".modes button").forEach(b => b.addEventListener("click", () => {
+    mode = b.dataset.mode;
+    document.querySelectorAll(".modes button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    scores[0] = scores[1] = scores[2] = 0;
+    starter = 1;
+    newGame();
+  }));
+  $("#again").addEventListener("click", () => { starter = 3 - starter; newGame(); });
+  $("#wipe").addEventListener("click", () => { scores[0] = scores[1] = scores[2] = 0; starter = 1; newGame(); });
+
+  newGame();
+})();
+</script>
+</body>
+</html>
